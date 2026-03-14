@@ -1,0 +1,109 @@
+<div class="container animate-fade-in">
+  <header class="page-header">
+    <div class="back-link" routerLink="/">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+      <span>Back to Home</span>
+    </div>
+    <h1>Image & Figma Comparison</h1>
+    <p>Compare local images or Figma designs to analyze visual consistency.</p>
+  </header>
+
+  <div class="comparison-grid">
+    <div class="panel glass-panel">
+      <div class="panel-header">
+        <h3>Original Image</h3>
+        <button *ngIf="imageLeft" class="btn-text" (click)="imageLeft = null; metricsLeft = null">Change</button>
+      </div>
+      
+      <div *ngIf="!imageLeft" class="upload-zone">
+        <label class="upload-label">
+          <input type="file" (change)="onFileUpload($event, 'left')" style="display: none;" accept="image/*">
+          <div class="upload-content">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <p>Click to Upload Image</p>
+          </div>
+        </label>
+      </div>
+
+      <div *ngIf="imageLeft" class="preview-zone">
+        <img [src]="imageLeft" alt="Left Image Preview">
+        <div class="image-info" *ngIf="metricsLeft">
+          <span>{{ metricsLeft.width }} x {{ metricsLeft.height }}</span>
+          <span class="color-dot" [style.background-color]="metricsLeft.dominantColor" [title]="metricsLeft.dominantColor"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel glass-panel">
+      <div class="panel-header">
+        <h3>Modified / Figma Image</h3>
+        <button *ngIf="imageRight" class="btn-text" (click)="imageRight = null; metricsRight = null">Change</button>
+      </div>
+
+      <div *ngIf="!imageRight" class="upload-zone alternate">
+        <div class="upload-tabs">
+          <label class="tab-label">
+            <input type="file" (change)="onFileUpload($event, 'right')" style="display: none;" accept="image/*">
+            <div class="upload-content">
+              <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <p>Upload Image</p>
+            </div>
+          </label>
+        </div>
+        <div class="divider">OR</div>
+        <div class="url-input">
+          <input type="text" [(ngModel)]="figmaUrl" placeholder="Enter Image or Figma Image URL">
+          <button class="btn-primary" (click)="loadFromFigma()" [disabled]="!figmaUrl || isLoading">
+            {{ isLoading ? 'Loading...' : 'Fetch' }}
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="imageRight" class="preview-zone">
+        <img [src]="imageRight" alt="Right Image Preview">
+        <div class="image-info" *ngIf="metricsRight">
+          <span>{{ metricsRight.width }} x {{ metricsRight.height }}</span>
+          <span class="color-dot" [style.background-color]="metricsRight.dominantColor" [title]="metricsRight.dominantColor"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-actions">
+    <button class="btn-outline" (click)="reset()">Reset Tool</button>
+    <button class="btn-primary" (click)="compareImages()" [disabled]="!metricsLeft || !metricsRight">Compare Images</button>
+  </div>
+
+  <div *ngIf="error" class="error-toast animate-fade-in">
+    {{ error }}
+  </div>
+
+  <div *ngIf="comparisonResult" class="results-dashboard animate-fade-in">
+    <div class="metrics-grid">
+      <div class="metric-card glass-panel">
+        <span class="label">Pixel Similarity</span>
+        <span class="value">{{ comparisonResult.similarity.toFixed(2) }}%</span>
+        <div class="progress-bar">
+          <div class="fill" [style.width.%]="comparisonResult.similarity"></div>
+        </div>
+      </div>
+
+      <div class="metric-card glass-panel">
+        <span class="label">Color Difference</span>
+        <span class="value">{{ comparisonResult.colorDifference }}%</span>
+        <div class="progress-bar">
+          <div class="fill danger" [style.width.%]="comparisonResult.colorDifference"></div>
+        </div>
+      </div>
+
+      <div class="metric-card glass-panel">
+        <span class="label">Dimensions</span>
+        <span class="value" [class.text-danger]="comparisonResult.dimensionMismatch">
+          {{ comparisonResult.dimensionMismatch ? 'Mismatch' : 'Matching' }}
+        </span>
+        <svg *ngIf="!comparisonResult.dimensionMismatch" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success"><polyline points="20 6 9 17 4 12"></polyline></svg>
+        <svg *ngIf="comparisonResult.dimensionMismatch" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-danger"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </div>
+    </div>
+  </div>
+</div>
